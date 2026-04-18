@@ -1,0 +1,48 @@
+body {
+    background-color: lightslategray;
+    font-family:Cambria, Cochin, Georgia, Times, 'Times New Roman', serif;
+    text-align: center;
+    margin: 0;
+    padding: 20px;
+}
+
+
+h1 {
+    color: rebeccapurple;
+    font-family: Georgia, serif;
+}
+
+h2 {
+    color: #333;
+    font-weight: bold;
+}
+
+/* 4+ style definitions */
+.section {
+    background-color: white;
+    border: 2px solid black;
+    margin: 20px auto;
+    padding: 15px;
+    width: 80%;
+}
+
+/* lists */
+ol {
+    text-align: left;
+    display: inline-block;
+}
+
+ul {
+    text-align: left;
+}
+
+.tableauPlaceholder {
+    width: 80%;
+    margin: 0 auto;
+}
+
+
+p {
+    font-size: 18px;
+    color: #222;
+}

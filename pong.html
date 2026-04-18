@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Pong Game</title>
+<style>
+    body {
+        margin: 0;
+        background: black;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        height: 100vh;
+        color: white;
+        font-family: Arial, sans-serif;
+    }
+
+    canvas {
+        background: black;
+        border: 2px solid white;
+    }
+</style>
+</head>
+<body>
+
+<canvas id="gameCanvas" width="800" height="500"></canvas>
+
+<script>
+const canvas = document.getElementById("gameCanvas");
+const ctx = canvas.getContext("2d");
+
+// Game state
+let gameState = "menu";
+let difficulty = "medium";
+
+// Score
+let playerScore = 0;
+let computerScore = 0;
+
+// Paddle
+const paddleHeight = 100;
+
+const player = {
+    x: 10,
+    y: 200,
+    width: 10,
+    height: paddleHeight,
+    dy: 0
+};
+
+const computer = {
+    x: 780,
+    y: 200,
+    width: 10,
+    height: paddleHeight
+};
+
+// Ball
+const ball = {
+    x: 400,
+    y: 250,
+    radius: 8,
+    dx: 5,
+    dy: 3
+};
+
+// AI difficulty
+const difficulties = {
+    easy: 0.03,
+    medium: 0.05,
+    hard: 0.08
+};
+
+// SAFE SOUND (won’t break game if blocked)
+let audioAllowed = false;
+
+function beep(freq) {
+    if (!audioAllowed) return;
+    try {
+        const ctxAudio = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctxAudio.createOscillator();
+        const gain = ctxAudio.createGain();
+
+        osc.connect(gain);
+        gain.connect(ctxAudio.destination);
+
+        osc.frequency.value = freq;
+        osc.start();
+
+        gain.gain.exponentialRampToValueAtTime(0.0001, ctxAudio.currentTime + 0.15);
+        osc.stop(ctxAudio.currentTime + 0.15);
+    } catch (e) {}
+}
+
+// Controls
+document.addEventListener("keydown", e => {
+    audioAllowed = true; // unlock audio on first keypress
+
+    if (gameState === "menu") {
+        if (e.key === "1") difficulty = "easy";
+        if (e.key === "2") difficulty = "medium";
+        if (e.key === "3") difficulty = "hard";
+
+        if (e.key === "Enter") startGame();
+    }
+
+    if (gameState === "gameover" && e.key === "Enter") {
+        resetGame();
+    }
+
+    if (e.key === "ArrowUp") player.dy = -6;
+    if (e.key === "ArrowDown") player.dy = 6;
+});
+
+document.addEventListener("keyup", () => player.dy = 0);
+
+// Start game
+function startGame() {
+    playerScore = 0;
+    computerScore = 0;
+    resetBall();
+    gameState = "playing";
+}
+
+// Reset game
+function resetGame() {
+    gameState = "menu";
+}
+
+// Ball reset
+function resetBall() {
+    ball.x = 400;
+    ball.y = 250;
+    ball.dx *= -1;
+}
+
+// Update
+function update() {
+    if (gameState !== "playing") return;
+
+    // Player movement
+    player.y += player.dy;
+    player.y = Math.max(0, Math.min(canvas.height - player.height, player.y));
+
+    // AI
+    computer.y += (ball.y - (computer.y + computer.height / 2)) * difficulties[difficulty];
+
+    // Ball movement
+    ball.x += ball.dx;
+    ball.y += ball.dy;
+
+    // Wall bounce
+    if (ball.y <= 0 || ball.y >= canvas.height) {
+        ball.dy *= -1;
+        beep(300);
+    }
+
+    // Player hit
+    if (
+        ball.x <= player.x + player.width &&
+        ball.y >= player.y &&
+        ball.y <= player.y + player.height
+    ) {
+        ball.dx *= -1;
+        beep(600);
+    }
+
+    // Computer hit
+    if (
+        ball.x >= computer.x &&
+        ball.y >= computer.y &&
+        ball.y <= computer.y + computer.height
+    ) {
+        ball.dx *= -1;
+        beep(600);
+    }
+
+    // Score
+    if (ball.x < 0) {
+        computerScore++;
+        beep(150);
+        resetBall();
+    }
+
+    if (ball.x > canvas.width) {
+        playerScore++;
+        beep(900);
+        resetBall();
+    }
+
+    // Win condition
+    if (playerScore === 3 || computerScore === 3) {
+        gameState = "gameover";
+    }
+}
+
+// Draw
+function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // Menu
+    if (gameState === "menu") {
+        ctx.fillStyle = "white";
+        ctx.font = "30px Arial";
+        ctx.fillText("PONG", 360, 150);
+
+        ctx.font = "18px Arial";
+        ctx.fillText("Press 1 Easy | 2 Medium | 3 Hard", 250, 220);
+        ctx.fillText("Press ENTER to Start", 300, 260);
+        ctx.fillText("Difficulty: " + difficulty.toUpperCase(), 300, 320);
+        return;
+    }
+
+    // Game over
+    if (gameState === "gameover") {
+        ctx.fillStyle = "white";
+        ctx.font = "40px Arial";
+
+        let msg = playerScore === 3 ? "YOU WIN!" : "YOU LOSE!";
+        ctx.fillText(msg, 300, 220);
+
+        ctx.font = "20px Arial";
+        ctx.fillText("Press ENTER to return to menu", 260, 280);
+        return;
+    }
+
+    // Game objects
+    ctx.fillStyle = "white";
+
+    ctx.fillRect(player.x, player.y, player.width, player.height);
+    ctx.fillRect(computer.x, computer.y, computer.width, computer.height);
+
+    ctx.beginPath();
+    ctx.arc(ball.x, ball.y, ball.radius, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Score
+    ctx.font = "30px Arial";
+    ctx.fillText(playerScore, 350, 50);
+    ctx.fillText(computerScore, 430, 50);
+}
+
+// Loop
+function loop() {
+    update();
+    draw();
+    requestAnimationFrame(loop);
+}
+
+loop();
+</script>
+
+</body>
+</html>
